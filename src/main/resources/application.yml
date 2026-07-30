@@ -1,0 +1,58 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: enterprise-rag-engine
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    streams:
+      application-id: ${spring.application.name}-streams
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      properties:
+        default.key.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+        default.value.serde: org.springframework.kafka.support.serializer.JsonSerde
+        spring.json.trusted.packages: "*"
+        commit.interval.ms: 1000
+      state-dir: /tmp/kafka-streams
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+
+rag:
+  chunk:
+    max-size: 512
+    overlap: 64
+  search:
+    top-k: 5
+    similarity-threshold: 0.5
+  embedding:
+    dimensions: 384
+    model: default
+
+openai:
+  api-key: ${OPENAI_API_KEY:sk-placeholder}
+  model: gpt-4o-mini
+  temperature: 0.3
+  max-tokens: 1024
+
+logging:
+  level:
+    com.enterpriserag: DEBUG
+    org.springframework.amqp: INFO
+    org.springframework.data.redis: INFO
