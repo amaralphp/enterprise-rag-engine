@@ -1,12 +1,49 @@
 # Enterprise RAG Engine
 
-[![Build](https://img.shields.io/badge/build-passing-brightgreen)]()
-[![Java](https://img.shields.io/badge/Java-21-blue)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-green)](https://spring.io/projects/spring-boot)
-[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-orange)](https://www.rabbitmq.com/)
-[![Redis](https://img.shields.io/badge/Redis-7.2-red)](https://redis.io/)
+![Java 21](https://img.shields.io/badge/Java-21-blue?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-green?logo=spring)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-orange?logo=rabbitmq)
+![Redis](https://img.shields.io/badge/Redis-7.2-red?logo=redis)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
 
-## Architecture
+**Motor de Retrieval-Augmented Generation (RAG) empresarial.** Ingestão de documentos, chunking inteligente, embeddings vetoriais, busca semântica e geração de respostas contextualizadas via LLM — tudo com Clean Architecture.
+
+---
+
+## Sumário
+
+- [Visão Geral](#visão-geral)
+- [Arquitetura](#arquitetura)
+- [Fluxo RAG](#fluxo-rag)
+- [Funcionalidades](#funcionalidades)
+- [Stack Tecnológica](#stack-tecnológica)
+- [Pré-requisitos](#pré-requisitos)
+- [Início Rápido](#início-rápido)
+- [Documentação da API](#documentação-da-api)
+- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Configuração](#configuração)
+- [Testes](#testes)
+- [Monitoramento](#monitoramento)
+- [Contribuição](#contribuição)
+- [Licença](#licença)
+
+---
+
+## Visão Geral
+
+O Enterprise RAG Engine permite que empresas construam sistemas de perguntas e respostas sobre seus próprios documentos. Diferente de modelos LLM genéricos, o RAG busca information no conteúdo indexado da empresa antes de gerar a resposta, garantindo precisão, atualidade e controle sobre os dados.
+
+### Casos de Uso
+
+- Chatbots de suporte ao cliente baseados em documentação interna
+- Assistentes de pesquisa acadêmica e jurídica
+- Sistemas de FAQ dinâmicos para portais corporativos
+- Análise de contratos e documentos regulatórios
+- Knowledge bases inteligentes com busca semântica
+
+---
+
+## Arquitetura
 
 ```
 ┌──────────────┐     ┌───────────────────┐     ┌────────────────┐
@@ -28,70 +65,154 @@
 └───────────────────────────────────────────────────────────────┘
 ```
 
-## RAG Flow
+---
 
-1. **Ingest**: Document received via `POST /api/documents/ingest`
-2. **Chunking**: Document split into overlapping chunks (configurable size/overlap)
-3. **Embeddings**: Each chunk converted to vector embedding
-4. **Storage**: Document, chunks, and embeddings stored in Redis
-5. **Event**: Document event published to RabbitMQ for async processing
-6. **Search**: Query embedded, similar vectors found via cosine similarity
-7. **Context Assembly**: Top-K chunks assembled into LLM context
-8. **Generation**: LLM generates answer grounded in retrieved context
+## Fluxo RAG
 
-## Tech Stack
-
-- **Java 21** — Records, Pattern Matching, Virtual Threads, Text Blocks
-- **Spring Boot 3.3.5** — Web, Validation, AMQP, Redis, Actuator
-- **RabbitMQ 3.13** — Async document event processing
-- **Redis 7.2** — Document/chunk/embedding storage, vector similarity search
-- **Clean Architecture** — Domain/Application/Infrastructure layers
-- **Testcontainers** — Integration testing with real RabbitMQ/Redis
-
-## API Documentation
-
-### Ingest Document
 ```
+                    INGESTÃO                         BUSCA
+                         
+  Documento             Embedding                  Pergunta
+      │                     │                         │
+      ▼                     ▼                         ▼
+  Chunking ──► Embeddings ──► Redis ──► Similarity ──► LLM
+      │         (text→vec)   Store    (cosseno)      │
+      ▼                                               ▼
+  RabbitMQ                                          Resposta
+  (evento async)                               (contextualizada)
+```
+
+1. **Ingestão**: Documento recebido via `POST /api/documents/ingest`
+2. **Chunking**: Divisão em chunks com sobreposição configurável (tamanho/overlap)
+3. **Embeddings**: Cada chunk convertido em vetor numérico (embedding)
+4. **Armazenamento**: Documento, chunks e embeddings persistidos no Redis
+5. **Evento**: DocumentEvent publicado no RabbitMQ para processamento assíncrono
+6. **Busca**: Pergunta convertida em embedding → busca por similaridade de cosseno
+7. **Montagem de Contexto**: Top-K chunks montados como contexto para o LLM
+8. **Geração**: LLM gera resposta fundamentada APENAS no contexto recuperado
+
+---
+
+## Funcionalidades
+
+- **Ingestão Inteligente** — Chunking com tamanho e sobreposição configuráveis
+- **Busca Semântica** — Similaridade de cosseno sobre embeddings vetoriais
+- **LLM Agnóstico** — Suporte a OpenAI, modelos locais (via interface)
+- **Event-Driven** — RabbitMQ para processamento assíncrono de documentos
+- **Redis Vector Store** — Armazenamento eficiente com busca por相似idade
+- **Metadata Filtering** — Filtros por categoria, autor, fonte, etc.
+- **Clean Architecture** — Troque de LLM, banco vetorial ou message broker sem alterar domínio
+- **Testcontainers** — Testes de integração com RabbitMQ e Redis reais
+
+---
+
+## Stack Tecnológica
+
+| Tecnologia | Versão | Propósito |
+|------------|--------|-----------|
+| Java | 21 | Records, Pattern Matching, Virtual Threads |
+| Spring Boot | 3.3.5 | Web, Validation, AMQP, Redis, Actuator |
+| RabbitMQ | 3.13 | Barramento de eventos assíncronos |
+| Redis | 7.2 | Armazenamento de documentos, chunks, embeddings |
+| Redis Stack | 7.2 | Busca vetorial (vector similarity search) |
+| OpenAI API | - | Geração de embeddings e respostas LLM |
+| Testcontainers | 1.19.8 | Testes de integração |
+| Maven | 3.9+ | Build |
+| Docker | Compose V2 | Infraestrutura |
+
+---
+
+## Pré-requisitos
+
+- **JDK 21+**
+- **Maven 3.9+**
+- **Docker & Docker Compose** (RabbitMQ e Redis)
+- **Chave da API OpenAI** (ou LLM de sua escolha)
+
+---
+
+## Início Rápido
+
+```bash
+# 1. Clone
+git clone https://github.com/amaralphp/enterprise-rag-engine.git
+cd enterprise-rag-engine
+
+# 2. Configure as credenciais
+cp .env.example .env
+# Edite .env com sua OPENAI_API_KEY
+
+# 3. Inicie dependências
+docker compose up -d rabbitmq redis
+
+# 4. Execute a aplicação
+mvn clean spring-boot:run
+
+# Acesse: http://localhost:8080
+```
+
+### Com Docker (stack completo)
+
+```bash
+docker compose up --build
+```
+
+---
+
+## Documentação da API
+
+### Ingestão de Documento
+
+```http
 POST /api/documents/ingest
 Content-Type: application/json
 
 {
-  "content": "Your document text here...",
+  "content": "O coração humano possui quatro câmaras: átrio direito, ventrículo direito, átrio esquerdo e ventrículo esquerdo. O sangue desoxigenado chega ao átrio direito pelas veias cavas...",
   "metadata": {
     "source": "web",
-    "author": "user",
-    "category": "technical"
+    "author": "dr. silva",
+    "category": "cardiologia"
   }
 }
+```
 
-Response 201:
+**Resposta (201):**
+
+```json
 {
-  "documentId": "uuid",
+  "documentId": "550e8400-e29b-41d4-a716-446655440000",
   "status": "SUCCESS",
-  "message": "Document ingested and indexed successfully",
+  "message": "Documento ingerido e indexado com sucesso",
+  "chunks": 12,
   "timestamp": "2026-07-28T22:00:00Z"
 }
 ```
 
-### Search
-```
+### Busca Semântica
+
+```http
 POST /api/search
 Content-Type: application/json
 
 {
-  "text": "What is the document about?",
-  "filters": { "category": "technical" },
+  "text": "Como funciona a circulação sanguínea?",
+  "filters": { "category": "cardiologia" },
   "topK": 5
 }
+```
 
-Response 200:
+**Resposta (200):**
+
+```json
 {
-  "answer": "Based on the provided context...",
+  "answer": "Com base nos documentos indexados, a circulação sanguínea funciona da seguinte forma: o sangue desoxigenado chega ao átrio direito...",
   "results": [
     {
-      "content": "chunk text...",
+      "content": "O sangue desoxigenado chega ao átrio direito pelas veias cavas...",
       "score": 0.95,
-      "chunkIndex": 2
+      "chunkIndex": 2,
+      "documentId": "550e8400-..."
     }
   ],
   "metadata": {
@@ -105,82 +226,94 @@ Response 200:
 ```
 
 ### Health Check
-```
+
+```http
 GET /api/health
 Response: OK
 ```
 
-## Setup
+---
 
-### Prerequisites
-
-- Java 21+
-- Maven 3.9+
-- Docker & Docker Compose (for RabbitMQ and Redis)
-
-### Running Locally
-
-```bash
-# Start dependencies
-docker compose up -d rabbitmq redis
-
-# Build and run
-mvn clean spring-boot:run
-
-# With all services
-docker compose up --build
-```
-
-### Configuration
-
-Copy `.env.example` to `.env` and configure:
-
-```env
-RABBITMQ_HOST=localhost
-RABBITMQ_PORT=5672
-REDIS_HOST=localhost
-REDIS_PORT=6379
-OPENAI_API_KEY=sk-your-key-here
-```
-
-### Build
-
-```bash
-mvn clean verify
-```
-
-## Project Structure
+## Estrutura do Projeto
 
 ```
 src/main/java/com/enterpriserag/
 ├── domain/
-│   ├── entity/          # Enterprise records
-│   │   ├── Document.java
-│   │   ├── Chunk.java
-│   │   ├── Embedding.java
-│   │   ├── Query.java
-│   │   └── SearchResult.java
-│   └── service/         # Domain services
-│       ├── ChunkingService.java
-│       ├── EmbeddingService.java
-│       └── SimilarityService.java
+│   ├── entity/
+│   │   ├── Document.java        # Documento original
+│   │   ├── Chunk.java           # Fragmento do documento
+│   │   ├── Embedding.java       # Vetor numérico
+│   │   ├── Query.java           # Consulta do usuário
+│   │   └── SearchResult.java    # Resultado da busca
+│   └── service/
+│       ├── ChunkingService.java      # Divisão em chunks
+│       ├── EmbeddingService.java     # Geração de embeddings
+│       └── SimilarityService.java    # Similaridade de cosseno
 ├── application/
 │   ├── port/
-│   │   ├── input/       # Inbound ports
-│   │   ├── output/      # Outbound ports
-│   │   └── event/       # Event definitions
-│   └── usecase/         # Application services
+│   │   ├── input/               # Ports de entrada (use cases)
+│   │   ├── output/              # Ports de saída (repositories)
+│   │   └── event/               # Eventos de domínio
+│   └── usecase/
 │       ├── IngestDocumentService.java
 │       └── SearchService.java
 └── infrastructure/
     ├── adapter/
-    │   ├── amqp/         # RabbitMQ integration
-    │   ├── persistence/  # Redis repositories
-    │   ├── llm/          # LLM integration
-    │   └── rest/         # REST controllers
-    └── config/           # App configuration
+    │   ├── amqp/                # RabbitMQ (consumer, publisher, config)
+    │   ├── persistence/         # Redis repositories
+    │   ├── llm/                 # OpenAI, modelos locais
+    │   └── rest/                # Controllers, DTOs, ExceptionHandler
+    └── config/                  # AppConfig, beans
 ```
 
-## License
+---
+
+## Configuração
+
+### Variáveis de Ambiente
+
+| Variável | Default | Descrição |
+|----------|---------|-----------|
+| `RABBITMQ_HOST` | `localhost` | Host do RabbitMQ |
+| `RABBITMQ_PORT` | `5672` | Porta do RabbitMQ |
+| `REDIS_HOST` | `localhost` | Host do Redis |
+| `REDIS_PORT` | `6379` | Porta do Redis |
+| `OPENAI_API_KEY` | - | Chave da API OpenAI |
+
+---
+
+## Testes
+
+```bash
+# Todos os testes
+mvn test
+
+# Com verificação completa
+mvn verify
+```
+
+---
+
+## Monitoramento
+
+| Endpoint | Descrição |
+|----------|-----------|
+| `GET /api/health` | Health check customizado |
+| `GET /actuator/health` | Health check Spring Boot |
+| `GET /actuator/info` | Informações da aplicação |
+
+---
+
+## Contribuição
+
+1. Fork o projeto
+2. Crie sua branch (`git checkout -b feature/nova-funcionalidade`)
+3. Commit suas mudanças (`git commit -m 'Adiciona nova funcionalidade'`)
+4. Push para a branch (`git push origin feature/nova-funcionalidade`)
+5. Abra um Pull Request
+
+---
+
+## Licença
 
 MIT
