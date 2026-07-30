@@ -5,6 +5,9 @@
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-orange?logo=rabbitmq)
 ![Redis](https://img.shields.io/badge/Redis-7.2-red?logo=redis)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
+![Micrometer](https://img.shields.io/badge/Micrometer-1.13-brightgreen)
+![Prometheus](https://img.shields.io/badge/Prometheus-2.53-E6522C)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-1.37-4A154B?logo=opentelemetry)
 
 **Motor de Retrieval-Augmented Generation (RAG) empresarial.** Ingestão de documentos, chunking inteligente, embeddings vetoriais, busca semântica e geração de respostas contextualizadas via LLM — tudo com Clean Architecture.
 
@@ -119,6 +122,10 @@ O Enterprise RAG Engine permite que empresas construam sistemas de perguntas e r
 | Testcontainers | 1.19.8 | Testes de integração |
 | Maven | 3.9+ | Build |
 | Docker | Compose V2 | Infraestrutura |
+| Prometheus | 2.53 | Métricas e monitoramento |
+| OpenTelemetry | 1.37 | Distributed tracing |
+| Zipkin | 3.4 | Trace visualization |
+| Jaeger | 1.60 | Trace visualization (OTLP) |
 
 ---
 
@@ -298,9 +305,14 @@ mvn verify
 
 | Endpoint | Descrição |
 |----------|-----------|
-| `GET /api/health` | Health check customizado |
-| `GET /actuator/health` | Health check Spring Boot |
+| `GET /actuator/health` | Health check Spring Boot (Redis, RabbitMQ, Kafka) |
 | `GET /actuator/info` | Informações da aplicação |
+| `GET /actuator/metrics` | Métricas Micrometer |
+| `GET /actuator/prometheus` | Métricas no formato Prometheus |
+
+### Tracing Distribuído
+
+Tracing via OpenTelemetry com exportação para Zipkin e Jaeger.
 
 ---
 
